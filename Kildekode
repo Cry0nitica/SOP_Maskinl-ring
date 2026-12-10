@@ -1,0 +1,6 @@
+import pandas #pandas er til at opstille datasættet
+import numpy #numpy er til matematiske funktioner osv.
+import matplotlib #matplotlib er til at opsitlle matematikken og dets resultater.
+
+mnistTrain = pandas.read_csv("mnist_train.csv", header=None) #her gemmer jeg mnist datasættet som en variabel. header=none betyder bare at den ikke giver dataen numrer som headers.
+mnistTrain.head() #

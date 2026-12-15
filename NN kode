@@ -2,27 +2,27 @@ import pandas # pandas er til at opstille datasættet
 import numpy # numpy er til matematiske funktioner osv.
 from matplotlib import pyplot # matplotlib er til at vise billeder
 
-mnistTrain = pandas.read_csv("mnist_train.csv", header=None) 
+data = pandas.read_csv("mnist_train.csv", header=None) 
 # Her gemmer jeg mnist datasættet som en variabel. header=none betyder bare at den ikke giver dataen numrer som headers
 
-mnistTrain = numpy.array(mnistTrain) # Trænings dataen bliver gemt i en numpy "array"
+data = numpy.array(data) # Trænings dataen bliver gemt i en numpy "array"
 
-m, n = mnistTrain.shape 
+m, n = data.shape 
 # m er vores collumns (som senere bliver til rows vha "T"), og n er vores rows (som også bliver vendt til collumns)
 # Basically vender vi rundt på collumns og rows, da det senere er nemmere at arbejde med en row (som skal beskrive et tals værdier) til vores forward propogation
 
-numpy.random.shuffle(mnistTrain) 
-# Her shuffles alle collumns, sådan at vores ai for nyt træningssæt hvert gang den skal træne
+numpy.random.shuffle(data) 
+# Her shuffles alle collumns, sådan at vores ai for nyt træningssæt hvert gang den skal træne 
 
-mnistTrain_test = mnistTrain[0:1000].T
-Y_test = mnistTrain_test[0]
-X_test = mnistTrain_test[1:n]
+testData = data[0:500].T
+Y_test = testData[0]
+X_test = testData[1:n]
 X_test = X_test / 255
 
 
-mnistTrain_train = mnistTrain[1000:6000].T
-Y_train = mnistTrain_train[0]
-X_train = mnistTrain_train[1:n]
+trainData = data[500:5500].T
+Y_train = trainData[0]
+X_train = trainData[1:n]
 X_train = X_train / 255
 
 def initiationParameters():
@@ -91,8 +91,8 @@ def backPropogation(I1, A1, I2, A2, V2, X, Y):
 
     oneHot_Y = oneHot(Y)
 
-    dI2 = A2 - oneHot_Y
-    dV2 = 1 / m * dI2.dot(A1.T)
+    dI2 = A2 - oneHot_Y # fancy differentiering
+    dV2 = 1 / m * dI2.dot(A1.T) 
     db2 = numpy.mean(dI2, axis=1, keepdims=True)
     # db2 = 1 / m * numpy.sum(dI2)
 
@@ -128,7 +128,7 @@ def gradientDescent(X, Y, iterations, alpha):
             print("Accuracy: ", getAccuracy(getPredictions(A2), Y))
     return V1, b1, V2, b2
 
-V1, b1, V2, b2 = gradientDescent(X_train, Y_train, 1000, 0.10)
+V1, b1, V2, b2 = gradientDescent(X_train, Y_train, 500, 0.10)
 
 def make_predictions(X, W1, b1, W2, b2):
     _, _, _, A2 = forwardPropogation(W1, b1, W2, b2, X)
@@ -147,8 +147,13 @@ def test_prediction(index, W1, b1, W2, b2):
     pyplot.imshow(current_image, interpolation='nearest')
     pyplot.show()
 
-test_prediction(0, V1, b1, V2, b2)
 test_prediction(1, V1, b1, V2, b2)
 test_prediction(2, V1, b1, V2, b2)
 test_prediction(3, V1, b1, V2, b2)
-    
+test_prediction(4, V1, b1, V2, b2)
+test_prediction(5, V1, b1, V2, b2)
+test_prediction(6, V1, b1, V2, b2)
+test_prediction(7, V1, b1, V2, b2)
+test_prediction(8, V1, b1, V2, b2)
+test_prediction(9, V1, b1, V2, b2)
+test_prediction(10, V1, b1, V2, b2)

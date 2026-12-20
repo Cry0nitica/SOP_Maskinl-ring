@@ -1,38 +1,35 @@
 import pandas # pandas er til at opstille datasættet
 import numpy # numpy er til matematiske funktioner osv.
-from matplotlib import pyplot # matplotlib er til at vise billeder
 
 data = pandas.read_csv("mnist_train.csv", header=None) 
 # Her gemmer jeg mnist datasættet som en variabel. header=none betyder bare at den ikke giver dataen numrer som headers
 
-data = numpy.array(data) # Trænings dataen bliver gemt i en numpy "array"
+data = numpy.array(data) # Trænings dataen bliver gemt i et numpy "array"
 
 m, n = data.shape 
 # m er vores collumns (som senere bliver til rows vha "T"), og n er vores rows (som også bliver vendt til collumns)
 # Basically vender vi rundt på collumns og rows, da det senere er nemmere at arbejde med en row (som skal beskrive et tals værdier) til vores forward propogation
 
-numpy.random.shuffle(data) 
-# Her shuffles alle collumns, sådan at vores ai for nyt træningssæt hvert gang den skal træne 
 
-testData = data[0:500].T
-Y_test = testData[0]
-X_test = testData[1:n]
-X_test = X_test / 255
+testData = data[0:500].T # Her laver vi noget af dataen om til et test array. ".T" transponere vores 
+Y_test = testData[0] # Y_test bliver til en label for et tal
+X_test = testData[1:n] # X_test bliver til rækken af alle pixel værdierne til et tal
+X_test = X_test / 255 # hvert pixel værdi går lige nu fra 1 til 255, og ved at dividere har vi en pixelværdi beskrevet af en brøk af 255
 
-
+# Alt det samme gælder herunder som ovenoner.
 trainData = data[500:5500].T
 Y_train = trainData[0]
 X_train = trainData[1:n]
 X_train = X_train / 255
 
-def initiationParameters():
-    V1 = numpy.random.rand(10, 784) - 0.5
+def initiationParameters(): # generere tilfældige vægte og biases til netværket
+    V1 = numpy.random.rand(10, 784) - 0.5 
     b1 = numpy.random.rand(10, 1) - 0.5
     V2 = numpy.random.rand(10, 10) - 0.5
     b2 = numpy.random.rand(10, 1) - 0.5
     return V1, b1, V2, b2
 
-def ReLU(I1):
+def ReLU(I1): # ReLU aktiveringsfunktion
     return numpy.maximum(I1, 0)
 
     '''
@@ -42,56 +39,51 @@ def ReLU(I1):
     else:
         I1 = 0
 
-    Alt i alt udregner den bare om en værdi er over eller under/lig med 0, og hvis værdien er under/lig med 0, bliver svaret til 0
+    Alt i alt udregner den bare om en værdi er over eller under/lig med 0, og hvis værdien er under/lig med 0, bliver svaret til 0, ellers returnerer den inputtet
     '''
 
-def softmax(I2):
-    I2 = I2 - numpy.max(I2, axis=0, keepdims=True)
-    exponential_I2 = numpy.exp(I2)
-    return exponential_I2 / numpy.sum(exponential_I2, axis=0, keepdims=True)
-    # return numpy.exp(I2) / numpy.sum(numpy.exp(I2))
+def softmax(I2): # softmax aktiveringsfunktion
+    I2 = I2 - numpy.max(I2, axis=0, keepdims=True) # vi sikrer os at den største værdi altid er 0. dette gør at vi aldrig kan få for store tal som python ikke kan håndtere
+    exponential_I2 = numpy.exp(I2) # alte bliver sat som eksponential til e
+    return exponential_I2 / numpy.sum(exponential_I2, axis=0, keepdims=True) # her bliver hvert værdi divideret med den samlede værdi af alle outputs
 
-    ''' 
-    Funktionen her beholder mængden af rows, og kollapser mængden af collumns
-    Så hvis den har 3 rows med 20 collumns i, laver den de 3 rows om så de kun har 1 collumn hvert
-    Dette passer godt til vores mannge row setup, sådan at hvert forward propogation efterlader os med et row med en collumn
-    '''
-
-def forwardPropogation(V1, b1, V2, b2, X):
-    I1 = V1.dot(X) + b1
+def forwardPropogation(V1, b1, V2, b2, X): # fremadpropagerings funktion
+    # fører vores inputs igennem netværkets forskellige lag, og giver et output for hvert lag
+    I1 = V1.dot(X) + b1 
     A1 = ReLU(I1)
     I2 = V2.dot(A1) + b2
     A2 = softmax(I2)
     return I1, A1, I2, A2
 
-
-def oneHot(Y):
+def oneHot(Y): # one-hot funktionen
     oneHot_Y = numpy.zeros((Y.size, 10))
     oneHot_Y[numpy.arange(Y.size), Y] = 1
     return oneHot_Y.T
 
     '''
-    
+    kigger på et array, og deler 1 ud til den plads som skulle holde den rigtige værdi, alle andre pladser får 0
     '''
 
-def derivativeReLU(I):
+def derivativeReLU(I): #ReLU differentieret
     return I > 0
 
     '''
     Denne funktion er suuuper lækker
-    Hvis man kigger på ReLU funktionen visuel, så er hældningen altid 0 hvis funktionen er under/lig med 0
-    Og hvis funktionen er over 0 er den bare lig med 1
-    Ved så at sige den skal return en boolean (det gør man ved at give en condition i reurn) får man faktisk også hældningen
+    Hvis man kigger på ReLU funktionen visuelt, så er hældningen altid 0 hvis funktionen er under/lig med 0
+    Og hvis funktionen er over 0 er den bare lig med x
+    Det betyder at når man differentiere så får man enten 1 eller 0
+    Ved så at sige den skal return en boolean (det gør man ved at give en condition i reurn) får man faktisk også hældningen på x
     Den siger basically: Er I = 1? Ja, okay return 1. Er I <= 0? Ja, okay return 0
     '''
 
 
-def backPropogation(I1, A1, I2, A2, V2, X, Y):
+def backPropogation(I1, A1, I2, A2, V2, X, Y): # backpropogation funktionen
     m = Y.size
 
     oneHot_Y = oneHot(Y)
 
-    dI2 = A2 - oneHot_Y # fancy differentiering
+    dI2 = A2 - oneHot_Y # fancy differentiering af softmax til CCE
+    # hefra bruger vi kædereglen konstant for at differentier til forskellige vægte og biases
     dV2 = 1 / m * dI2.dot(A1.T) 
     db2 = numpy.mean(dI2, axis=1, keepdims=True)
     # db2 = 1 / m * numpy.sum(dI2)
@@ -100,10 +92,9 @@ def backPropogation(I1, A1, I2, A2, V2, X, Y):
     dV1 = 1 / m * dI1.dot(X.T)
     db1 = numpy.mean(dI1, axis=1, keepdims=True)
     # db1 = 1 / m * numpy.sum(dI1)
-
     return dV1, db1, dV2, db2
 
-def update_parametres(V1, b1, V2, b2, dV1, db1, dV2, db2, alpha):
+    def update_parametres(V1, b1, V2, b2, dV1, db1, dV2, db2, alpha): 
     V1 = V1 - alpha * dV1
     b1 = b1 - alpha * db1
     V2 = V2 - alpha * dV2
@@ -127,33 +118,3 @@ def gradientDescent(X, Y, iterations, alpha):
             print("Iteration: ", i)
             print("Accuracy: ", getAccuracy(getPredictions(A2), Y))
     return V1, b1, V2, b2
-
-V1, b1, V2, b2 = gradientDescent(X_train, Y_train, 500, 0.10)
-
-def make_predictions(X, W1, b1, W2, b2):
-    _, _, _, A2 = forwardPropogation(W1, b1, W2, b2, X)
-    predictions = getPredictions(A2)
-    return predictions
-
-def test_prediction(index, W1, b1, W2, b2):
-    current_image = X_train[:, index, None]
-    prediction = make_predictions(X_train[:, index, None], W1, b1, W2, b2)
-    label = Y_train[index]
-    print("Prediction: ", prediction)
-    print("Label: ", label)
-    
-    current_image = current_image.reshape((28, 28)) * 255
-    pyplot.gray()
-    pyplot.imshow(current_image, interpolation='nearest')
-    pyplot.show()
-
-test_prediction(1, V1, b1, V2, b2)
-test_prediction(2, V1, b1, V2, b2)
-test_prediction(3, V1, b1, V2, b2)
-test_prediction(4, V1, b1, V2, b2)
-test_prediction(5, V1, b1, V2, b2)
-test_prediction(6, V1, b1, V2, b2)
-test_prediction(7, V1, b1, V2, b2)
-test_prediction(8, V1, b1, V2, b2)
-test_prediction(9, V1, b1, V2, b2)
-test_prediction(10, V1, b1, V2, b2)

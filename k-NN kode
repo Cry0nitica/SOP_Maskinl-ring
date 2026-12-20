@@ -1,104 +1,43 @@
 import pandas
 import numpy
-from matplotlib import pyplot
 
 data = pandas.read_csv("mnist_train.csv")
 data = numpy.array(data) # Trænings dataen bliver gemt i en numpy "array"
 
-numpy.random.shuffle(data)
-
 m, n = data.shape
 
-testData = data[0:500].T
+testData = data[0:500].T 
 Y_test = testData[0]
 X_test = testData[1:n]
-X_test = X_test / 255
+X_test = X_test 
 
-trainData = data[500:5500].T
+trainData = data[testData.shape[1]:500 + testData.shape[1]].T
 Y_train = trainData[0]
 X_train = trainData[1:n]
-X_train = X_train / 255
+X_train = X_train 
 
-def distanceCalculator(X_train, X_test): # her laves en funktion som tager imod 2 input, træningsbilleder og test billerder
-    distances = numpy.zeros((X_test.shape[1], X_train.shape[1])) # her laves et tomt array med størrelsen af antal træningsbilleder, og antal test billeder. Derfor får den størrelsen (test[1], train[1])
-    for i, testingImage in enumerate(X_test.T): # her går vi igennem alle test billederne (transponeret, da numpy enumerater det sidelæns, ikke lodret) 
-        diff = X_train - testingImage[:, None] # i højre side tilføjer vi en dimension til testingimage. før havde den shape[n,] nu har den shape[n,1]. Selve regnestykket efterlader os med forskellen mellem et specifik testbillede og et træningsbillede.
-        distances[i] = numpy.sqrt(numpy.sum(diff ** 2, axis=0))  # vi gemmer alle træningsbilledernes afvigelse fra test billedet, i "distances[i]"
+def distanceCalculator(X_train, X_test): # funktion for distance mellem alle tal
+    distances = numpy.zeros((X_test.shape[1], X_train.shape[1])) # tomt array som skal bruges til at indeholde hvor meget test og træningsbillederne ligner hinanden
+    for i, testingImage in enumerate(X_test.T): # vi kigger på alle indekserede billeder, og sætter hvert billede til at være testingImage
+        diff = X_train - testingImage[:, None] # vi sammenligner testbilledet til træningsbilledet. "[: None]" gør bare sådan vi kan sammenligne vores billeder.
+        distances[i] = numpy.sum(diff ** 2, axis=0)  # vi gemmer alle træningsbilledernes afvigelse fra test billedet, i "distances"
     return distances
 
-def getNeighbors(distances, Y_train, k):
-    neighbors = []
-    for i in range(distances.shape[0]):
-        nearestIndices = numpy.argsort(distances[i])[:k]
-        nearestLabels = Y_train[nearestIndices]
-        neighbors.append(nearestLabels)
+def getNeighbors(distances, Y_train, k): # funktion for nærmeste naboer
+    neighbors = [] 
+    for i in range(distances.shape[0]): # vi kører for løkken antallet af gange der er antal af test billeder.
+        nearestIndices = numpy.argsort(distances[i])[:k] # her bruger vi argsort til at finde os de k nærmeste billeder
+        nearestLabels = Y_train[nearestIndices] # her finder vi de k nærmeste nabos labels
+        neighbors.append(nearestLabels) # vi gemmer hvert billeds k nærmeste naboer og deres labels i et table
     return neighbors
 
-def predict(neighbors):
+
+def predict(neighbors): # funktion der kigger på hvilken label der opstår mest
     predictions = []
-    for neighborLabels in neighbors:
-        counts = numpy.bincount(neighborLabels)
-        predictions.append(numpy.argmax(counts))
-    return numpy.array(predictions)
+    for neighborLabels in neighbors: 
+        counts = numpy.bincount(neighborLabels) # vi gemmer de antal gange labels opstår
+        predictions.append(numpy.argmax(counts)) # vi gemmer den label som er opstået mest
+    return numpy.array(predictions) 
 
-def accuracyCalculator(predictions, Y_test):
-    return numpy.mean(predictions == Y_test) * 100
-
-k = 3
-
-print("step 1")
-distances = distanceCalculator(X_train, X_test)
-
-print("step 2")
-neighbors = getNeighbors(distances, Y_train, k)
-
-print("step 3")
-predictions = predict(neighbors)
-
-print("step 4")
-accuracy = accuracyCalculator(predictions, Y_test)
-
-print(accuracy)
-
-k_values = [1, 3, 5, 7, 9, 11, 13]
-accuracies = []
-
-for k in k_values:
-    neighbors = getNeighbors(distances, Y_train, k)
-    predictions = predict(neighbors)
-    accuracyTest = accuracyCalculator(predictions, Y_test)
-    accuracies.append(accuracyTest)
-
-pyplot.plot(k_values, accuracies, marker="o")
-pyplot.title("k accuracies")
-pyplot.xlabel("k")
-pyplot.ylabel("accuracy %")
-pyplot.xticks(k_values)
-pyplot.show
-
-fig, axes = pyplot.subplots(2, 5, figsize = (12, 5))
-
-for i, ax in enumerate(axes.flat):
-    ax.imshow(X_test[:, i].reshape(28,28), cmap = "gray")
-    pred = predictions[i]
-    true = Y_test[i]
-    color = "green" if pred == true else "red"
-    ax.set_title(f"Prediction: {pred} Label: {Y_test[i]}", color=color )
-    ax.axis("off")
-pyplot.show()
-
-def showNeighbors(X_test, X_train, distances, Y_train, test_idx, k):
-    nearest_indices = numpy.argsort(distances[test_idx])[:k]
-
-    fig, axes = pyplot.subplots(1, k+1, figsize = (2*(k+1), 2))
-    axes[0].imshow(X_test[:, test_idx].reshape(28,28), cmap="gray")
-    axes[0].set_title("Test Images")
-    axes[0].axis("off")
-
-    for i, idx in enumerate(nearest_indices):
-        axes[i+1].imshow(X_train[:, idx].reshape(28,28), cmap="gray")
-        axes[i+1].set_title(f"Neighbor: {i+1}\nLabel: {Y_train[idx]}")
-        axes[i+1].axis("off")
-
-    pyplot.tight_layout()
-    pyplot.show()
+def accuracyCalculator(predictions, Y_test): #funktion som fortæller os om forudsigelserne fra et array var rigtige
+    return numpy.mean(predictions == Y_test) * 100 # kigger på boolean værdien af om en forudsigelse var korrekt, og viser hvor stor en procentdel som var rigtige
